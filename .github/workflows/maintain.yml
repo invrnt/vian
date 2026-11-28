@@ -1,0 +1,66 @@
+name: Maintain
+# After Verify passes: merge Dependabot's package update, then tag and release main if its
+# commit has no release yet. Machines then pick it up with `vian update`.
+on:
+  workflow_run:
+    workflows: [Verify]
+    types: [completed]
+concurrency:
+  group: maintain
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/bun/')
+    runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      - id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # Merge only the commit Verify checked.
+          gh pr merge "$BRANCH" -R "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$SHA"
+          echo merged=true >> "$GITHUB_OUTPUT"
+  tag:
+    needs: merge
+    if: >-
+      always() && (needs.merge.outputs.merged == 'true' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A push to main releases the commit Verify checked; a merge releases the new main.
+          if [ "${{ needs.merge.outputs.merged }}" = true ]; then sha=$(git rev-parse HEAD); else sha=${{ github.event.workflow_run.head_sha }}; fi
+          [ "$(git rev-parse main)" = "$sha" ] || { echo "main moved past $sha; its own Verify run releases it"; exit 0; }
+          if git tag --points-at "$sha" | grep -q '^v'; then echo "$sha is already released"; exit 0; fi
+          last=$(git tag --list 'v0.1.0-preview.*' | sed 's/^v0\.1\.0-preview\.//' | sort -n | tail -1)
+          tag=v0.1.0-preview.$(( ${last:-0} + 1 ))
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" >/dev/null
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+  release:
+    needs: tag
+    if: always() && needs.tag.outputs.tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}

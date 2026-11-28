@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@vian/core": "workspace:*",
-    "@ai-sdk/provider": "4.0.17"
+    "@ai-sdk/provider": "^4.0.39"
   },
   "devDependencies": {
     "@vian/credentials": "workspace:*"

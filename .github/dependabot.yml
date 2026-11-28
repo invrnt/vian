@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # One weekly pull request with every package on its newest version, majors included.
+  # maintain.yml merges it once Verify passes and publishes a release.
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      all:
+        patterns: ['*']
+        update-types: [major, minor, patch]
+  # Workflow updates need a person to merge them: GITHUB_TOKEN cannot change workflow files.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

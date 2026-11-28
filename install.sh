@@ -20,6 +20,37 @@ EOF
 
 die() { printf 'vian installer: %s\n' "$*" >&2; exit 1; }
 
+# Oldest Bun that runs Vian; keep in step with "engines.bun" in package.json. Newer Bun is always accepted.
+min_bun=1.4.2
+
+version_at_least() {
+  awk -v have="$1" -v need="$2" 'BEGIN {
+    split(have, h, /[.+-]/); split(need, n, /[.+-]/)
+    for (i = 1; i <= 3; i++) { if (h[i] + 0 > n[i] + 0) exit 0; if (h[i] + 0 < n[i] + 0) exit 1 }
+    exit 0
+  }'
+}
+
+usable_bun() {
+  [ -n "$1" ] && [ -x "$1" ] || return 1
+  found_version=$("$1" --version 2>/dev/null) || return 1
+  version_at_least "$found_version" "$min_bun"
+}
+
+# Reuse the first Bun at or above the minimum. Install the latest Bun only when none is found;
+# the installer never replaces a working Bun with an older one.
+resolve_bun() {
+  for candidate in "$(command -v bun 2>/dev/null || true)" "${BUN_INSTALL:-$HOME/.bun}/bin/bun" "$HOME/.bun/bin/bun"; do
+    if usable_bun "$candidate"; then bun_path=$candidate; return 0; fi
+  done
+  command -v curl >/dev/null 2>&1 || die "curl is required to install Bun $min_bun or newer"
+  command -v bash >/dev/null 2>&1 || die "bash is required to install Bun $min_bun or newer"
+  printf 'Installing the latest Bun with the official installer...\n'
+  curl -fsSL https://bun.com/install | bash || die 'Bun installation failed'
+  bun_path=${BUN_INSTALL:-$HOME/.bun}/bin/bun
+  usable_bun "$bun_path" || die "Bun $min_bun or newer was not found after installation"
+}
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --runtime|--version|--dir|--repo|--base-url)
@@ -49,25 +80,6 @@ case "$runtime" in auto|standalone|bun) ;; *) die 'runtime must be auto, standal
 if [ "$runtime" = auto ]; then runtime=bun; fi
 if [ "$runtime" = bun ]; then
   asset=vian-source.tar.gz
-  bun_path=
-  if command -v bun >/dev/null 2>&1; then
-    bun_path=$(command -v bun)
-  elif [ -x "${BUN_INSTALL:-${HOME:?HOME is required}/.bun}/bin/bun" ]; then
-    bun_path=${BUN_INSTALL:-$HOME/.bun}/bin/bun
-  fi
-  if [ -n "$bun_path" ] && [ "$("$bun_path" --version)" != 1.4.2 ]; then
-    bun_path=${BUN_INSTALL:-$HOME/.bun}/bin/bun
-    if [ ! -x "$bun_path" ] || [ "$("$bun_path" --version)" != 1.4.2 ]; then bun_path=; fi
-  fi
-  if [ -z "$bun_path" ]; then
-    command -v curl >/dev/null 2>&1 || die 'curl is required to install Bun'
-    command -v bash >/dev/null 2>&1 || die 'bash is required to install Bun'
-    printf 'Installing Bun 1.4.2 with the official installer...\n'
-    curl -fsSL https://bun.com/install | bash -s -- bun-v1.4.2 || die 'Bun installation failed'
-    bun_path=${BUN_INSTALL:-$HOME/.bun}/bin/bun
-  fi
-  [ -x "$bun_path" ] || die 'Bun executable was not found'
-  bun_path=$(realpath "$bun_path")
 else
   case "$(uname -m)" in
     x86_64|amd64) arch=x64 ;;
@@ -128,6 +140,11 @@ if [ "$runtime" = bun ] && [ -f "$install_dir/.vian-app/current/.vian-version" ]
     printf 'Vian %s is already installed at %s/vian\n' "$version" "$install_dir"
     exit 0
   fi
+fi
+
+if [ "$runtime" = bun ]; then
+  resolve_bun
+  bun_path=$(realpath "$bun_path")
 fi
 
 if [ -z "$base_url" ] && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then

@@ -3,6 +3,7 @@ import { closeSync, existsSync, linkSync, mkdirSync, openSync, readFileSync, ren
 import { basename, dirname, join, resolve } from 'node:path';
 import type { BotId, BotManifest, CommandContext, RegistryRecord } from '@vian/core';
 import { parseManifest } from '@vian/core';
+import { DEFAULT_CHATGPT_MODEL } from '@vian/provider-openai-chatgpt';
 import { absolute, has, manifestAt, option, positional, socketPath, withRegistry } from './common.ts';
 
 function atomicNew(path: string, content: string, mode = 0o644): boolean {
@@ -38,7 +39,7 @@ function defaultManifest(root: string, args: string[], forcedName?: string): Bot
   const name = forcedName ?? option(args, '--name') ?? basename(root);
   const provider = validateChoice(option(args, '--provider') ?? 'openai-chatgpt', ['google', 'vercel-ai-gateway', 'openai-chatgpt'], '--provider') as BotManifest['model']['provider'];
   const credential = option(args, '--credential') ?? (provider === 'google' ? 'profile:google-default' : provider === 'vercel-ai-gateway' ? 'profile:vercel-ai-gateway-default' : 'oauth:openai-chatgpt:default');
-  const model = option(args, '--model') ?? (provider === 'openai-chatgpt' ? 'gpt-6-luna' : undefined);
+  const model = option(args, '--model') ?? (provider === 'openai-chatgpt' ? DEFAULT_CHATGPT_MODEL : undefined);
   if (!model) throw new Error('Specify --model with a model ID verified for your provider');
   const raw = { schemaVersion: 1, id: randomUUID(), name, instructions: option(args, '--instructions') ?? './VIAN.md', tools: option(args, '--tools') ?? './vian.tools.ts', model: { provider, id: model, credential }, gate: { type: 'telegram', credential: option(args, '--telegram-credential') ?? 'env:TELEGRAM_BOT_TOKEN', access: { mode: 'pairing', groups: false, administratorPrincipalIds: [] } }, runtime: { sameSessionPolicy: 'steer' } };
   return parseManifest(raw, join(root, 'vian.json'));
@@ -131,7 +132,7 @@ export async function wizardArgs(root: string, args: string[], forcedName?: stri
     const providerInput = (await rl.question('Model provider (openai-chatgpt, google, vercel-ai-gateway) [openai-chatgpt]: ')).trim();
     const provider = providerInput || 'openai-chatgpt';
     validateChoice(provider, ['google', 'vercel-ai-gateway', 'openai-chatgpt'], 'provider');
-    const defaultModel = provider === 'openai-chatgpt' ? 'gpt-6-luna' : undefined;
+    const defaultModel = provider === 'openai-chatgpt' ? DEFAULT_CHATGPT_MODEL : undefined;
     const model = (await rl.question(`Model ID${defaultModel ? ` [${defaultModel}]` : ''}: `)).trim() || defaultModel;
     if (!model) throw new Error('Model ID is required');
     const defaultCredential = provider === 'google' ? 'profile:google-default' : provider === 'vercel-ai-gateway' ? 'profile:vercel-ai-gateway-default' : 'oauth:openai-chatgpt:default';

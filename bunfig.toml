@@ -1,0 +1,3 @@
+[test]
+# Keeps every test, and every process a test spawns, away from the host's real service and Bun.
+preload = ["./tests/preload.ts"]

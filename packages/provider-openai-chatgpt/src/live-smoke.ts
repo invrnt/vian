@@ -6,10 +6,10 @@ import { stepCountIs, streamText, tool } from 'ai';
 import { z } from 'zod';
 import { FileCredentialStore } from '@vian/credentials';
 import type { BotId } from '@vian/core';
-import { chatgptSubscriptionAdapter } from './index.ts';
+import { chatgptSubscriptionAdapter, DEFAULT_CHATGPT_MODEL } from './index.ts';
 import { activeSubscriptionTokens, refreshAuthorization } from './oauth.ts';
 
-const modelId = process.env.VIAN_LIVE_MODEL ?? 'gpt-6-luna';
+const modelId = process.env.VIAN_LIVE_MODEL ?? DEFAULT_CHATGPT_MODEL;
 const root = await mkdtemp(join(tmpdir(), 'vian-provider-live-'));
 try {
   await Promise.all([mkdir(join(root, 'bot-a')), mkdir(join(root, 'bot-b'))]);

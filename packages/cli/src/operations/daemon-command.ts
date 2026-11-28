@@ -19,7 +19,8 @@ async function running(): Promise<boolean> {
 }
 
 async function serviceRunning(): Promise<boolean> {
-  if (process.platform !== 'linux') return false;
+  // Tests set VIAN_USER_SERVICE=off so they never read or control the host's real vian.service.
+  if (process.platform !== 'linux' || process.env.VIAN_USER_SERVICE === 'off') return false;
   try {
     return (await Bun.spawn(['systemctl', '--user', 'is-active', '--quiet', 'vian.service'], { stdout: 'ignore', stderr: 'ignore' }).exited) === 0;
   } catch { return false; }

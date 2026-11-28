@@ -8,6 +8,6 @@
   },
   "dependencies": {
     "@vian/core": "workspace:*",
-    "@ai-sdk/google": "4.0.77"
+    "@ai-sdk/google": "^4.0.128"
   }
 }

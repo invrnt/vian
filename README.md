@@ -14,7 +14,7 @@ You can give other apps their own bots, each with separate instructions, tools a
 
 ## Install
 
-The Linux installer uses Bun. It reuses an existing Bun installation (including `~/.bun/bin/bun` when it is absent from `PATH`), or installs Bun 1.4.2 with Bun's official installer. It downloads a small, checksum-verified Vian source archive and runs `bun install --frozen-lockfile --production` for its packages. Bun caches packages for future updates. The `vian` command is a small wrapper in `~/.local/bin` (or the directory given by `--dir`):
+The Linux installer uses Bun. It reuses an existing Bun 1.4.2 or newer (from `PATH`, `$BUN_INSTALL` or `~/.bun/bin/bun`), or installs the latest Bun with Bun's official installer when none is found. It never replaces a Bun with an older one. It downloads a small, checksum-verified Vian source archive and runs `bun install --frozen-lockfile --production` for its packages. Bun caches packages for future updates. The `vian` command is a small wrapper in `~/.local/bin` (or the directory given by `--dir`):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/invrnt/vian/main/install.sh | sh
@@ -55,7 +55,13 @@ With the daemon running, the owner runs `vian telegram connect my-bot` in an int
 
 `vian daemon` starts in the background and reports when it is ready or already running. Use `vian daemon stop|restart` to control it. For startup after login, use `vian service install` and `vian service start` for a systemd user service. `test` invokes the real instructions, tools and provider without connecting to Telegram; it uses a separate temporary conversation by default.
 
-To build from source instead, install Bun 1.4.2, then run `bun install --frozen-lockfile && bun run check && bun run build`. The binary is `./dist/vian`.
+To build from source instead, install Bun 1.4.2 or newer, then run `bun install --frozen-lockfile && bun run check && bun run build`. The binary is `./dist/vian`.
+
+## Maintenance
+
+Dependabot opens one pull request a week with every package on its newest version, majors included. When Verify passes on the newest Bun and on the minimum Bun, the Maintain workflow merges it and publishes the next preview release. A verified push to `main` is released the same way. Installed copies pick it up with `vian update`. Verify also runs weekly, so a new Bun that breaks Vian shows up without a commit. The minimum Bun lives in `engines.bun` and in `install.sh` (`min_bun`); a test keeps them equal.
+
+Tests set `VIAN_USER_SERVICE=off` (`tests/preload.ts`), so they never control the host's `vian.service`, and the installer tests run with a private `HOME` and `BUN_INSTALL`.
 
 ## Operations
 

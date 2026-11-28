@@ -1,15 +1,26 @@
 name: Verify
 on:
   push:
+    branches: [main]
   pull_request:
+  schedule:
+    # Weekly run on the newest Bun, so a Bun release that breaks Vian shows up without a commit.
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # latest, plus the minimum in package.json engines.bun and install.sh min_bun.
+        bun: [latest, '1.4.2']
+    name: check (bun ${{ matrix.bun }})
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: ${{ matrix.bun }}
       - run: bun install --frozen-lockfile
       - run: bun run schema && git diff --exit-code -- schema/v1.json
       - run: bun run check

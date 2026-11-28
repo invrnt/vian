@@ -15,6 +15,7 @@ export function renderUserUnit(executable: string, script?: string): string {
 }
 
 export async function serviceCommand(verb: string, context: CommandContext, run = async (command: string, args: string[]) => {
+  if (process.env.VIAN_USER_SERVICE === 'off') throw new Error('The user service is disabled in this environment (VIAN_USER_SERVICE=off)');
   const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '', stderr = '';
   child.stdout.on('data', chunk => stdout += chunk);
@@ -43,10 +44,12 @@ export async function serviceCommand(verb: string, context: CommandContext, run 
     if (!options.executable && /\/packages\/cli\/src\/main\.ts$/.test(Bun.main) && !Bun.main.includes('/.vian-app/')) throw new Error('Install Vian before installing the service');
     await mkdir(unitDir, { recursive: true, mode: 0o700 });
     const installedSourceAt = Bun.main.lastIndexOf('/.vian-app/');
-    const script = options.executable ? undefined : installedSourceAt >= 0
-      ? `${Bun.main.slice(0, installedSourceAt)}/.vian-app/current/packages/cli/src/main.ts`
-      : /\.(?:js|ts)$/.test(Bun.main) ? Bun.main : undefined;
-    await writeFile(unitPath, renderUserUnit(options.executable ?? process.execPath, script), { mode: 0o600 });
+    // An installed copy runs through its wrapper, which reads .vian-app/bun-path at each start,
+    // so a Bun upgrade or a release that picks another Bun needs no new unit.
+    const wrapper = installedSourceAt >= 0 ? `${Bun.main.slice(0, installedSourceAt)}/vian` : undefined;
+    const executable = options.executable ?? wrapper ?? process.execPath;
+    const script = options.executable || wrapper ? undefined : /\.(?:js|ts)$/.test(Bun.main) ? Bun.main : undefined;
+    await writeFile(unitPath, renderUserUnit(executable, script), { mode: 0o600 });
     const reload = await run('systemctl', ['--user', 'daemon-reload']);
     if (reload.code) throw new Error(reload.stderr || 'systemctl daemon-reload failed');
     const enabled = await run('systemctl', ['--user', 'enable', 'vian.service']);

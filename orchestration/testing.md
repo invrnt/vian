@@ -86,7 +86,7 @@ Each handoff records revision, changed paths/interfaces, exact command, result, 
 
 ## Foundation commands established (2026-09-22)
 
-Runtime pin: Bun 1.4.2 in `.tool-versions`; TypeScript 7.0.2. `bun.lock` contains exact dependency resolution. From the repository root:
+Runtime: Bun 1.4.2 or newer (`engines.bun`); CI runs the newest Bun and the minimum. Dependencies use caret ranges; `bun.lock` contains exact dependency resolution. From the repository root:
 
 ```bash
 bun install --frozen-lockfile

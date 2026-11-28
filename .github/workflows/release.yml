@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_call:
+    inputs:
+      tag:
+        description: Existing tag to build and publish
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -11,11 +17,15 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run check
       - name: Compile standalone Linux binaries
@@ -38,8 +48,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           flags=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" dist/vian-linux-* dist/vian-bun.js dist/vian-source.tar.gz dist/SHA256SUMS LICENSE \
-            --verify-tag --title "$GITHUB_REF_NAME" \
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" dist/vian-linux-* dist/vian-bun.js dist/vian-source.tar.gz dist/SHA256SUMS LICENSE \
+            --verify-tag --title "$TAG" \
             --notes "Bun source install and optional standalone Linux binaries. See the release report for unverified live gates." \
             "${flags[@]}"

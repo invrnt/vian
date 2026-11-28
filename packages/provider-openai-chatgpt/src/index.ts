@@ -12,3 +12,6 @@ export function chatgptSubscriptionAdapter(profiles: CredentialStore, fetcher: t
     },
   };
 }
+
+/** Model new ChatGPT-subscription bots start with; change it here only. */
+export const DEFAULT_CHATGPT_MODEL = 'gpt-6-luna';
