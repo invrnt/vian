@@ -8,6 +8,6 @@
   },
   "dependencies": {
     "@vian/core": "workspace:*",
-    "ai": "^7.0.184"
+    "ai": "^7.1.0"
   }
 }
