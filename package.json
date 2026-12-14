@@ -16,10 +16,10 @@
     "smoke:foundation": "bash scripts/foundation-smoke.sh"
   },
   "dependencies": {
-    "ai": "^7.1.0",
-    "@ai-sdk/gateway": "^4.0.162",
-    "@ai-sdk/google": "^4.0.132",
-    "@ai-sdk/mcp": "^2.0.110",
+    "ai": "^7.1.4",
+    "@ai-sdk/gateway": "^4.0.166",
+    "@ai-sdk/google": "^4.0.138",
+    "@ai-sdk/mcp": "^2.0.114",
     "grammy": "^1.48.0",
     "zod": "^4.6.7"
   },
