@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@vian/core": "workspace:*",
-    "@ai-sdk/mcp": "^2.0.114",
+    "@ai-sdk/mcp": "^2.0.119",
     "@vian/tools": "workspace:*"
   }
 }
