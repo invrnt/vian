@@ -16,15 +16,15 @@
     "smoke:foundation": "bash scripts/foundation-smoke.sh"
   },
   "dependencies": {
-    "ai": "^7.1.4",
-    "@ai-sdk/gateway": "^4.0.166",
-    "@ai-sdk/google": "^4.0.138",
-    "@ai-sdk/mcp": "^2.0.114",
+    "ai": "^7.1.14",
+    "@ai-sdk/gateway": "^4.0.175",
+    "@ai-sdk/google": "^4.0.145",
+    "@ai-sdk/mcp": "^2.0.119",
     "grammy": "^1.48.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "@types/bun": "^1.4.5"
   },
   "engines": {
